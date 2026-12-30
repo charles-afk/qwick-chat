@@ -5,6 +5,7 @@ import cors from "cors";
 import session from 'express-session';
 import { RedisStore } from "connect-redis";
 import { createClient } from "redis";
+import { config } from "./lib/config.js";
 import { secrets } from "./lib/secrets.js";
 import { initSocket } from "./lib/socket.js";
 import authRoutes from "./routes/auth.route.js";
@@ -12,7 +13,7 @@ import messageRoutes from "./routes/message.route.js";
 
 const app = express();
 const corsOptions = {
-  origin: "https://qwick-chat.com",
+  origin: config.clientUrl,
   methods: ["GET", "POST", "PUT", "OPTIONS"],
   allowedHeaders: ["Content-Type", "Authorization"],
   credentials: true
@@ -52,7 +53,7 @@ app.use(session({
     maxAge: Number(secrets.SESSION_EXPIRE),
     httpOnly: true,
     sameSite: "lax",
-    secure: true,
+    secure: config.secureCookie,
   }
 }));
 app.use("/auth", authRoutes);

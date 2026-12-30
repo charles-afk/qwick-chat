@@ -1,6 +1,7 @@
-FROM node:17-Alpine
-COPY package.json .
-RUN npm install
+FROM node:24-alpine
+WORKDIR /app
+COPY package*.json ./
+RUN npm ci
 COPY . .
 EXPOSE 5001
-CMD ["npm", "run","start"]
+CMD ["npm", "run", "start"]

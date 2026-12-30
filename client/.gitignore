@@ -23,3 +23,5 @@ dist-ssr
 *.sln
 *.sw?
 .env.*
+# Example env file is committed
+!.env.example

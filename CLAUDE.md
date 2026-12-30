@@ -20,20 +20,15 @@ npm start
 
 There is no test framework in either package (`server`'s `npm test` is a stub that exits 1), and the server has no lint or build step.
 
+## Environments
+
+`APP_ENV` selects the server settings in `server/src/lib/config.js`: `development` or `production` (the default when unset, so deployments need no change). Staging is planned but not added. Put new per-environment values in `config.js` and secrets in `lib/secrets.js`, which reads Secrets Manager (`QWICK-CHAT-SECRETS`, `us-east-1`) in production and environment variables in development. The client uses Vite mode files (`.env.development`, `.env.production`).
+
 ## Running locally
 
-Local code is wired to production in several places:
+Copy `server/.env.example` to `server/.env` and `client/.env.example` to `client/.env.development`. Then either run everything with `docker compose up --build`, or run `docker compose up -d mysql redis` and `npm run dev` in `server/` and `client/`.
 
-- The server fetches all config at startup from AWS Secrets Manager (`QWICK-CHAT-SECRETS`, `us-east-1`) in `server/src/lib/secrets.js`, so it needs AWS credentials. It does not read a `.env` file. Keys used: `DB_HOST`, `DB_USER`, `DB_PASS`, `DB_NAME`, `REDIS_HOST`, `SESSION_SECRET`, `SESSION_EXPIRE`, `JWT_{ACCESS,REFRESH}_TOKEN_{SECRET,EXPIRE}`, `GOOGLE_SECRET`.
-- CORS allows only `https://qwick-chat.com`, and the session cookie is `secure`.
-- The client's REST calls use `VITE_SERVER_ENDPOINT`, but the Socket.IO URL is hardcoded to `https://api.qwick-chat.com` in `client/src/hooks/useInit.ts`.
-- The Google OAuth client ID and redirect URLs are hardcoded in `server/src/controllers/auth.controller.js`.
-
-Other client env vars: `VITE_S3_BUCKET_NAME`, `VITE_FACEBOOK_ID`. The upload bucket name is also hardcoded in `imageUpload`.
-
-The database schema is `server/src/db/index.sql`, applied by hand (no migrations).
-
-The Docker setup (`docker-compose.yaml`, both Dockerfiles) uses Node 17, which is too old for Vite 8, and the compose file has an invalid `container` key and volume entries. Do not assume it works.
+The schema in `server/src/db/index.sql` is loaded only when the MySQL volume is first created (no migrations). Image uploads are disabled in development (no local S3 yet). Google login needs `GOOGLE_CLIENT_ID` and `GOOGLE_SECRET`.
 
 ## Architecture
 

@@ -22,7 +22,7 @@ export default function useInit() {
   const dispatch = useDispatch<AppDispatch>();
   const { authUser, isCheckingAuth } = useSelector((state: RootState) => state.user);
   const [cookies, setCookies] = useState({});
-  const BASE_URL = 'https://api.qwick-chat.com';
+  const BASE_URL = import.meta.env.VITE_SERVER_ENDPOINT;
   const socketRef = useRef<Socket | null>(null);
 
   function cookieParser(): void {
