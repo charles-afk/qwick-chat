@@ -5,6 +5,7 @@ import { S3Client } from "@aws-sdk/client-s3";
 import { getSignedUrl } from "@aws-sdk/s3-request-presigner";
 import { PutObjectCommand } from '@aws-sdk/client-s3'
 import { secrets } from '../lib/secrets.js';
+import { config } from '../lib/config.js';
 
 export const signup = async(req, res) => {
 	try {
@@ -97,8 +98,8 @@ export const googleOAuth = async (req, res) => {
     const GOOGLE_API = 'https://www.googleapis.com/auth/userinfo';
     const scope = [`${GOOGLE_API}.email`, `${GOOGLE_API}.profile`].join(' ');
     const state = Math.random().toString(36).substring(2);
-    const client_id = '652502340824-ri5js6t45rfdovb56gmb1ob787dkl454.apps.googleusercontent.com';
-    const redirect_uri = 'https://api.qwick-chat.com/auth/google-login';
+    const client_id = config.googleClientId;
+    const redirect_uri = `${config.apiUrl}/auth/google-login`;
     const options = {
       state,
       scope,
@@ -120,8 +121,8 @@ export const googleOAuth = async (req, res) => {
 
 export const googleLogin = async (req, res) => {
   try {
-    const client_id = '652502340824-ri5js6t45rfdovb56gmb1ob787dkl454.apps.googleusercontent.com';
-    const redirect_uri = 'https://api.qwick-chat.com/auth/google-login';
+    const client_id = config.googleClientId;
+    const redirect_uri = `${config.apiUrl}/auth/google-login`;
     const tokenResponse = await fetch("https://oauth2.googleapis.com/token", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
@@ -177,7 +178,7 @@ export const googleLogin = async (req, res) => {
     req.session.exp = expires_in
     req.session.idToken = id_token;
     
-    res.redirect('https://qwick-chat.com');
+    res.redirect(config.clientUrl);
   } catch (error) {
     console.error("Error in google login controller", error);
     res.status(500).json({ message: "Internal Server Error", error });
@@ -188,9 +189,10 @@ export const imageUpload = async (req, res) => {
   try {
     const { fileName, fileType } = req.query;
     if (!fileType) return res.status(400).json({ message: "Profile pic is required" });
+    if (!config.uploadBucket) return res.status(503).json({ message: "Image uploads are not configured" });
     const s3 = new S3Client({ region: "us-east-1" });
     const commandOptions = {
-      Bucket: 'chat-demo-362552858517-us-east-1-an',
+      Bucket: config.uploadBucket,
       Key: `uploads/${Date.now()}-${fileName}`,
       //ContentType: fileType,
     };
