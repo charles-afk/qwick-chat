@@ -1,13 +1,37 @@
-import { app, server } from "./lib/socket.js";
+import http from "http";
+import express from "express";
+import cookieParser from "cookie-parser";
+import cors from "cors";
 import session from 'express-session';
 import { RedisStore } from "connect-redis";
 import { createClient } from "redis";
+import { config } from "./lib/config.js";
+import { secrets } from "./lib/secrets.js";
+import { initSocket } from "./lib/socket.js";
 import authRoutes from "./routes/auth.route.js";
 import messageRoutes from "./routes/message.route.js";
 
-const clientCache = createClient({ 
+const app = express();
+const corsOptions = {
+  origin: config.clientUrl,
+  methods: ["GET", "POST", "PUT", "OPTIONS"],
+  allowedHeaders: ["Content-Type", "Authorization"],
+  credentials: true
+};
+
+app.use(cors(corsOptions));
+app.options(/.*/, cors(corsOptions));
+app.set("trust proxy", 1);
+app.use(express.json());
+app.use(cookieParser());
+app.use(express.urlencoded());
+
+const server = http.createServer(app);
+initSocket(server, corsOptions);
+
+const clientCache = createClient({
   socket: {
-    host: app.locals.secrets.REDIS_HOST,
+    host: secrets.REDIS_HOST,
     port: 6379,
   }
 });
@@ -21,15 +45,15 @@ const store = new RedisStore({
 });
 
 app.use(session({
-  secret: app.locals.secrets.SESSION_SECRET,
+  secret: secrets.SESSION_SECRET,
   resave: false,
   saveUninitialized: false,
   store,
   cookie: {
-    maxAge: Number(app.locals.secrets.SESSION_EXPIRE),
+    maxAge: Number(secrets.SESSION_EXPIRE),
     httpOnly: true,
     sameSite: "lax",
-    secure: true,
+    secure: config.secureCookie,
   }
 }));
 app.use("/auth", authRoutes);

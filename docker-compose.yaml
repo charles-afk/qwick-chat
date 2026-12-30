@@ -1,17 +1,59 @@
-version: "3.8"
+# Local development only. Production runs on AWS and does not use this file.
 services:
+  mysql:
+    image: mysql:8.4
+    environment:
+      MYSQL_DATABASE: qwick_chat
+      MYSQL_USER: qwick
+      MYSQL_PASSWORD: qwick
+      MYSQL_ROOT_PASSWORD: root
+    ports:
+      - '127.0.0.1:3306:3306'
+    volumes:
+      - mysql_data:/var/lib/mysql
+      # Runs only when the data volume is first created.
+      - ./server/src/db/index.sql:/docker-entrypoint-initdb.d/schema.sql:ro
+    healthcheck:
+      test: ['CMD', 'mysqladmin', 'ping', '-h', '127.0.0.1', '-uqwick', '-pqwick']
+      interval: 5s
+      retries: 20
+
+  redis:
+    image: redis:7-alpine
+    ports:
+      - '127.0.0.1:6379:6379'
+
   server:
     build: ./server
-    container: server_c
+    command: npm run dev -- --legacy-watch
+    env_file:
+      - ./server/.env.example
+      - path: ./server/.env
+        required: false
+    environment:
+      DB_HOST: mysql
+      REDIS_HOST: redis
     ports:
-      - '5001:5001'
+      - '127.0.0.1:5001:5001'
     volumes:
-      - ./server:/.
-      - ./node_modules
+      - ./server:/app
+      - /app/node_modules
+    depends_on:
+      mysql:
+        condition: service_healthy
+      redis:
+        condition: service_started
+
   client:
     build: ./client
-    container: client_c
+    command: npm run dev -- --host
+    environment:
+      VITE_SERVER_ENDPOINT: http://localhost:5001
     ports:
-      - '5173:5173'
-    stdin_open: true
-    tty: true 
+      - '127.0.0.1:5173:5173'
+    volumes:
+      - ./client:/app
+      - /app/node_modules
+
+volumes:
+  mysql_data:

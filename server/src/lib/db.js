@@ -1,12 +1,12 @@
 import mysql from 'mysql2';
-import { app } from './socket.js';
+import { secrets } from './secrets.js';
 
 const pool = mysql.createPool({
 	connectionLimit: 10,
-	host:  app.locals.secrets.DB_HOST,
-	user: app.locals.secrets.DB_USER,
-	password: app.locals.secrets.DB_PASS,
-	database: app.locals.secrets.DB_NAME
+	host:  secrets.DB_HOST,
+	user: secrets.DB_USER,
+	password: secrets.DB_PASS,
+	database: secrets.DB_NAME
 });
 
 const query = async (sql, binding) => {
