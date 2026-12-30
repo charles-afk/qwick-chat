@@ -44,15 +44,11 @@ const fetcher = new FetchManager();
 
 export const signup = createAsyncThunk('user/signup', 
   async (signUpInfo: SignUpInfo) => {
-    try {
-      return await fetcher.apiRequest({
-        url: '/auth/signup',
-        method: 'POST',
-        body: signUpInfo,
-      });
-    } catch(error) {
-      if (error instanceof Error) toast.error(error.message);
-    }
+    return await fetcher.apiRequest({
+      url: '/auth/signup',
+      method: 'POST',
+      body: signUpInfo,
+    });
   },
 );
 
@@ -197,8 +193,9 @@ export const userSlice = createSlice({
       state.authUser = action.payload;
       toast.success("Account created successfully");
     });
-		builder.addCase(signup.rejected, (state) => {
+		builder.addCase(signup.rejected, (state, action) => {
 			state.isSigningUp = false;
+      toast.error(action.error.message ?? "Signup failed");
 		});
     /** Login Status */
     builder.addCase(login.pending, (state) => {
@@ -209,8 +206,9 @@ export const userSlice = createSlice({
       state.authUser = action.payload;
       toast.success("Logged in successfully");
     });
-		builder.addCase(login.rejected, (state) => {
+		builder.addCase(login.rejected, (state, action) => {
 			state.isLoggingIn = false;
+      toast.error(action.error.message ?? "Login failed");
 		});
     /** Logout Status */
 		builder.addCase(logout.fulfilled, (state) => {
